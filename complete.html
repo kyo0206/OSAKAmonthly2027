@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>エントリー完了 | OSAKA monthly</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <style>
+    :root {
+      --primary: #6d5ce8;
+      --primary-soft: #efeafe;
+      --bg-gradient: linear-gradient(160deg, #fff7f1 0%, #f5f0ff 55%, #eef6ff 100%);
+      --card-bg: #ffffff;
+      --text-main: #3b3550;
+      --text-sub: #6f6a85;
+      --line: #ece8f5;
+      --shadow: 0 8px 28px rgba(109, 92, 232, 0.10);
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      max-width: 520px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", Roboto, sans-serif;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      color: var(--text-main);
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      min-height: 100vh;
+      line-height: 1.6;
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
+    }
+    .header-banner {
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .header-banner img { width: 100%; height: auto; display: block; }
+
+    .card {
+      background: var(--card-bg);
+      padding: 22px 18px;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+    }
+    .success-badge {
+      background: #e3f7ec;
+      color: #1f7a4d;
+      font-weight: 800;
+      text-align: center;
+      padding: 14px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+    h3 { margin: 0 0 6px; font-size: 1.1rem; }
+    .detail-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .detail-table th, .detail-table td { text-align: left; padding: 12px 6px; border-bottom: 1px dashed var(--line); font-size: 0.92rem; vertical-align: top; }
+    .detail-table th { color: var(--text-sub); width: 38%; font-weight: 700; }
+    .btn-home {
+      display: block;
+      text-align: center;
+      background: linear-gradient(135deg, #8b7cf6 0%, #6d5ce8 100%);
+      color: #fff;
+      text-decoration: none;
+      padding: 16px;
+      min-height: 48px;
+      box-sizing: border-box;
+      border-radius: 16px;
+      margin-top: 22px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(109, 92, 232, 0.28);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="success-badge">✓ エントリーを受け付けました</div>
+
+    <h3>エントリー確認詳細</h3>
+    <table class="detail-table" id="detail-body">
+      <tr><td colspan="2">読み込み中...</td></tr>
+    </table>
+
+    <a href="index.html" class="btn-home">イベント一覧に戻る</a>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxgDHDWQDK55axgnS7BkthF0NXcZIu91Tb5O-AnENRUQJPeEyCvfsSkJV_RGD8HTUjO9w/exec';
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    async function apiGet(params) {
+      const res = await fetch(GAS_URL + '?' + new URLSearchParams(params));
+      return res.json();
+    }
+    async function apiPost(body) {
+      const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      return res.json();
+    }
+
+    const appId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadDetail() {
+      if (!appId) return;
+
+      let app = null, error = null;
+      try { const res = await apiGet({ action: 'application', id: appId }); if (!res.ok) throw new Error(res.error); app = res.data; } catch (e) { error = e; }
+
+      if (error || !app) {
+        document.getElementById('detail-body').innerHTML = '<tr><td colspan="2">データが見つかりませんでした。</td></tr>';
+        return;
+      }
+
+      document.getElementById('detail-body').innerHTML = `
+        <tr><th>イベント名</th><td>${esc(app.events ? app.events.title : '-')}</td></tr>
+        <tr><th>開催日</th><td>${esc(app.events ? app.events.event_date : '-')}</td></tr>
+        <tr><th>受付日時</th><td>${new Date(app.created_at).toLocaleString('ja-JP')}</td></tr>
+        <tr><th>① エントリー形式</th><td>${esc(app.entry_type)}</td></tr>
+        <tr><th>② お名前</th><td>${esc(app.name)}</td></tr>
+        <tr><th>③ アフター</th><td>${app.after_party ? '参加' : '不参加'}</td></tr>
+        <tr><th>④ 電話番号</th><td>${esc(app.phone)}</td></tr>
+        <tr><th>⑤ メール</th><td>${esc(app.email)}</td></tr>
+        ${app.entry_type === 'ペアエントリー' ? `
+          <tr><th>⑥ ペアお名前</th><td>${esc(app.pair_name || '-')}</td></tr>
+          <tr><th>⑦ ペアアフター</th><td>${app.pair_after_party ? '参加' : '不参加'}</td></tr>
+        ` : ''}
+        <tr><th>⑧ ホームショップ</th><td>${esc(app.home_shop || '-')}</td></tr>
+      `;
+    }
+
+    loadDetail();
+  </script>
+</body>
+</html>

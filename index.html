@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSAKA monthly | イベント一覧</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <style>
+    :root {
+      --primary: #6d5ce8;
+      --primary-soft: #efeafe;
+      --bg-gradient: linear-gradient(160deg, #fff7f1 0%, #f5f0ff 55%, #eef6ff 100%);
+      --card-bg: #ffffff;
+      --text-main: #3b3550;
+      --text-sub: #6f6a85;
+      --line: #ece8f5;
+      --shadow: 0 8px 28px rgba(109, 92, 232, 0.10);
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      max-width: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", Roboto, sans-serif;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      color: var(--text-main);
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      min-height: 100vh;
+      line-height: 1.6;
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
+    }
+    .header-banner {
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .header-banner img { width: 100%; height: auto; display: block; }
+
+    .header-title {
+      text-align: center;
+      color: var(--text-main);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin: 0 0 20px 0;
+    }
+    .event-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      padding: 22px 18px;
+      border: 1px solid var(--line);
+    }
+    @media (hover: hover) { .event-card { transition: transform 0.2s ease; } .event-card:hover { transform: translateY(-2px); } }
+    .format-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .event-title {
+      margin: 0 0 16px 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      border-left: 5px solid #c4b8ff;
+      padding-left: 12px;
+      line-height: 1.4;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+      background: #faf8ff;
+      padding: 14px;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+    }
+    .detail-item { color: var(--text-sub); min-width: 0; }
+    .detail-item span { font-weight: 700; color: var(--text-main); }
+    .guest-line {
+      background: #fff4e8;
+      border: 1px solid #ffe0c2;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      color: #9a5a1f;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .info-line { font-size: 0.84rem; color: var(--text-sub); margin-bottom: 12px; }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .status-open { background: #e3f7ec; color: #1f7a4d; }
+    .status-closed { background: #ffe9ec; color: #b4344b; }
+    .btn-entry {
+      display: block;
+      text-align: center;
+      background: linear-gradient(135deg, #8b7cf6 0%, #6d5ce8 100%);
+      color: #fff;
+      text-decoration: none;
+      padding: 16px;
+      min-height: 48px;
+      box-sizing: border-box;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 6px 16px rgba(109, 92, 232, 0.28);
+    }
+    .btn-entry:active { opacity: 0.88; }
+    .btn-disabled {
+      background: #ece9f3;
+      cursor: not-allowed;
+      text-align: center;
+      color: #8a85a0;
+      padding: 16px;
+      border-radius: 16px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-banner">
+    <img src="https://via.placeholder.com/600x180/333333/FFFFFF?text=OSAKA+monthly" alt="OSAKA monthly バナー">
+  </div>
+  <h1 class="header-title">OSAKA monthly</h1>
+
+  <div id="event-list" style="text-align: center; color: #64748b;">読み込み中...</div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxgDHDWQDK55axgnS7BkthF0NXcZIu91Tb5O-AnENRUQJPeEyCvfsSkJV_RGD8HTUjO9w/exec';
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    async function apiGet(params) {
+      const res = await fetch(GAS_URL + '?' + new URLSearchParams(params));
+      return res.json();
+    }
+    async function apiPost(body) {
+      const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      return res.json();
+    }
+
+    async function loadEvents() {
+      let events = [], evError = null;
+      try { const res = await apiGet({ action: 'events' }); if (!res.ok) throw new Error(res.error); events = res.data; } catch (e) { evError = e; }
+
+      const container = document.getElementById('event-list');
+      if (evError || !events || events.length === 0) {
+        container.innerHTML = '<p>現在予定されているイベントはありません。</p>';
+        return;
+      }
+
+      container.innerHTML = '';
+      const now = new Date();
+
+      events.forEach(ev => {
+        const start = ev.entry_start ? new Date(ev.entry_start) : null;
+        const end = ev.entry_end ? new Date(ev.entry_end) : null;
+        
+        let isOpen = true;
+        let statusText = 'エントリー受付中';
+        let statusClass = 'status-open';
+
+        if (start && now < start) {
+          isOpen = false;
+          statusText = `受付開始前 (${start.toLocaleString('ja-JP')} 〜)`;
+          statusClass = 'status-closed';
+        } else if (end && now > end) {
+          isOpen = false;
+          statusText = 'エントリー受付終了';
+          statusClass = 'status-closed';
+        }
+
+        const formatName = ev.game_format || 'Doubles';
+
+        const card = document.createElement('div');
+        card.className = 'event-card';
+        card.innerHTML = `
+          <div class="format-badge">🎮 ${esc(formatName)}</div>
+          <h2 class="event-title">${esc(ev.title)}</h2>
+          
+          <div class="detail-grid">
+            <div class="detail-item">■ 開催日: <span>${esc(ev.event_date)}</span></div>
+            <div class="detail-item">■ 店舗: <span>${esc(ev.location || '-')}</span></div>
+            <div class="detail-item">■ OPEN: <span>${esc(ev.open_time || '-')}</span></div>
+            <div class="detail-item">■ START: <span>${esc(ev.start_time || '-')}</span></div>
+            <div class="detail-item">■ FEE: <span>${esc(ev.fee || '-')}</span></div>
+            <div class="detail-item">■ After Party: <span>${esc(ev.after_party_fee || '-')}</span></div>
+          </div>
+
+          ${ev.guests ? `<div class="guest-line">★ ゲスト: ${esc(ev.guests)}</div>` : ''}
+
+          <div class="info-line">受付期間: ${start ? start.toLocaleDateString('ja-JP') : '随時'} 〜 ${end ? end.toLocaleDateString('ja-JP') : '随時'}</div>
+          <div class="status-badge ${statusClass}">${statusText}</div>
+          
+          ${isOpen 
+            ? `<a href="entry.html?event_id=${encodeURIComponent(ev.id)}" class="btn-entry">詳細・エントリーはこちら ➔</a>` 
+            : `<div class="btn-disabled">受付時間外</div>`}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
