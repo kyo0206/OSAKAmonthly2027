@@ -240,6 +240,10 @@
           <div class="form-group"><label>受付終了日時</label><input type="datetime-local" id="entry_end"></div>
         </div>
 
+        <div class="grid-2">
+          <div class="form-group"><label>エントリー上限（人数・空欄は無制限）</label><input type="number" id="max_entries" min="1" max="9999" inputmode="numeric" placeholder="例: 32"></div>
+        </div>
+
         <button type="submit" id="submit-btn" style="background:#0066cc; margin-top:10px;">イベントを作成する</button>
         <button type="button" class="btn-cancel" id="cancel-btn" onclick="resetForm()">キャンセル</button>
       </form>
@@ -408,7 +412,7 @@
 
     async function fetchEvents() {
       let events = null, error = null;
-      try { const r = await apiGet({ action: 'events' }); if (!r.ok) throw new Error(r.error); events = r.data.slice().reverse(); } catch (e) { error = e; }
+      try { events = (await adminPost('listEvents')).slice().reverse(); } catch (e) { error = e; }
       const container = document.getElementById('event-list');
       container.innerHTML = '';
 
@@ -422,7 +426,7 @@
           <div>
             <strong style="font-size:1rem;">[${esc(ev.game_format || 'Doubles')}] ${esc(ev.title)}</strong><br>
             <span style="font-size:0.8rem; color:#555;">
-              📅 ${esc(ev.event_date)} | ゲスト: ${esc(ev.guests || 'なし')}
+              📅 ${esc(ev.event_date)} | ゲスト: ${esc(ev.guests || 'なし')} | 上限: ${esc(ev.max_entries ? ev.max_entries + '名' : 'なし')}
             </span>
           </div>
           <div class="btn-group">
@@ -460,6 +464,7 @@
       document.getElementById('after_party_fee').value = ev.after_party_fee || '';
       document.getElementById('entry_start').value = toLocalISOString(ev.entry_start);
       document.getElementById('entry_end').value = toLocalISOString(ev.entry_end);
+      document.getElementById('max_entries').value = ev.max_entries || '';
 
       const currentGuests = (ev.guests || '').split(/[,、\s]+/).map(g => g.trim());
       document.querySelectorAll('.chk-guest').forEach(cb => {
@@ -496,7 +501,8 @@
         fee: document.getElementById('fee').value || null,
         after_party_fee: document.getElementById('after_party_fee').value || null,
         entry_start: document.getElementById('entry_start').value || null,
-        entry_end: document.getElementById('entry_end').value || null
+        entry_end: document.getElementById('entry_end').value || null,
+        max_entries: document.getElementById('max_entries').value || null
       };
 
       const res = {};

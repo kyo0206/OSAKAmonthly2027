@@ -39,6 +39,7 @@
         <div class="stat-title">総エントリー人数</div>
         <div class="stat-value" id="stat-entry-total">0</div>
         <div class="stat-sub">(シングル: <span id="stat-single-cnt">0</span>組 / ペア: <span id="stat-pair-cnt">0</span>組)</div>
+        <div class="stat-sub" id="stat-cap"></div>
       </div>
       <div class="stat-card">
         <div class="stat-title">アフターパーティー総参加人数</div>
@@ -115,13 +116,15 @@
     }
 
     const eventId = new URLSearchParams(window.location.search).get('event_id');
+    let eventMax = 0;
 
     async function initPage() {
       if (!eventId) { alert('イベントIDが指定されていません'); location.href = 'admin-events.html'; return; }
 
       let ev = null;
-      try { const r = await apiGet({ action: 'event', id: eventId }); ev = r.ok ? r.data : null; } catch (e) {}
+      try { ev = await adminPost('getEvent', { id: eventId }); } catch (e) {}
       if (ev) document.getElementById('event-title').innerText = `「${ev.title}」応募者管理`;
+      eventMax = ev && ev.max_entries ? Number(ev.max_entries) : 0;
 
       fetchApplications();
     }
@@ -161,6 +164,17 @@
       document.getElementById('stat-pair-after').innerText = pairAfterCount;
 
       document.getElementById('count').innerText = apps.length;
+
+      // 定員表示（本人＋メンバーの人数で集計。サーバーの上限判定と同じ数え方）
+      const people = apps.reduce((sum, a) => {
+        let n = 0;
+        if (a.members) { try { const m = JSON.parse(a.members); if (Array.isArray(m)) n = m.length; } catch (e) {} }
+        else if (a.pair_name) n = 1;
+        return sum + 1 + n;
+      }, 0);
+      document.getElementById('stat-cap').innerText = eventMax
+        ? `定員: ${people} / ${eventMax}名${people >= eventMax ? '（満員）' : ''}`
+        : `定員: 上限なし（現在 ${people}名）`;
 
       const tbody = document.getElementById('app-list');
       tbody.innerHTML = '';
