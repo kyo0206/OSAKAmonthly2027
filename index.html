@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="OSAKA monthly のイベント情報とエントリー受付">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OSAKA monthly">
+  <meta property="og:title" content="OSAKA monthly | イベント一覧・エントリー">
+  <meta property="og:description" content="OSAKA monthly のイベント情報とエントリー受付">
+  <meta property="og:image" content="https://kyo0206.github.io/OSAKAmonthly2027/ogp.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <title>OSAKA monthly | イベント一覧</title>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -142,7 +149,7 @@
 <body>
 
   <div class="header-banner">
-    <img src="https://via.placeholder.com/600x180/333333/FFFFFF?text=OSAKA+monthly" alt="OSAKA monthly バナー">
+    <img src="banner.jpg" alt="OSAKA monthly バナー" width="1200" height="360">
   </div>
   <h1 class="header-title">OSAKA monthly</h1>
 
@@ -163,16 +170,8 @@
       return res.json();
     }
 
-    async function loadEvents() {
-      let events = [], evError = null;
-      try { const res = await apiGet({ action: 'events' }); if (!res.ok) throw new Error(res.error); events = res.data; } catch (e) { evError = e; }
-
+    function renderEvents(events) {
       const container = document.getElementById('event-list');
-      if (evError || !events || events.length === 0) {
-        container.innerHTML = '<p>現在予定されているイベントはありません。</p>';
-        return;
-      }
-
       container.innerHTML = '';
       const now = new Date();
 
@@ -222,6 +221,23 @@
         `;
         container.appendChild(card);
       });
+    }
+
+    // 前回取得分があれば即表示し、裏で最新を取得して差分があれば更新する
+    async function loadEvents() {
+      const container = document.getElementById('event-list');
+      const emptyMsg = '<p>現在予定されているイベントはありません。</p>';
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem('om_events') || 'null'); } catch (e) {}
+      if (cached && Array.isArray(cached.data) && cached.data.length) renderEvents(cached.data);
+
+      let events = null;
+      try { const res = await apiGet({ action: 'events' }); if (!res.ok) throw new Error(res.error); events = res.data; } catch (e) {}
+      if (!events) { if (!cached || !cached.data || !cached.data.length) container.innerHTML = emptyMsg; return; }
+      if (events.length === 0) { try { localStorage.removeItem('om_events'); } catch (e) {} container.innerHTML = emptyMsg; return; }
+
+      try { localStorage.setItem('om_events', JSON.stringify({ t: Date.now(), data: events })); } catch (e) {}
+      if (!cached || JSON.stringify(cached.data) !== JSON.stringify(events)) renderEvents(events);
     }
 
     loadEvents();

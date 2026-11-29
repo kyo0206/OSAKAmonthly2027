@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="OSAKA monthly のイベント情報とエントリー受付">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OSAKA monthly">
+  <meta property="og:title" content="OSAKA monthly | イベント一覧・エントリー">
+  <meta property="og:description" content="OSAKA monthly のイベント情報とエントリー受付">
+  <meta property="og:image" content="https://kyo0206.github.io/OSAKAmonthly2027/ogp.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <title>OSAKA monthly | エントリー</title>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -39,7 +46,7 @@
       margin-bottom: 16px;
       box-shadow: var(--shadow);
     }
-    .header-banner img { width: 100%; height: auto; display: block; }
+    .header-banner img { width: 100%; height: auto; display: block; aspect-ratio: 10 / 3; object-fit: cover; background: #ece8f5; }
 
     .back-link {
       display: inline-flex;
@@ -199,7 +206,7 @@
 <body>
 
   <div class="header-banner">
-    <img src="https://via.placeholder.com/600x180/333333/FFFFFF?text=OSAKA+monthly" alt="OSAKA monthly バナー">
+    <img id="banner-img" alt="OSAKA monthly バナー" fetchpriority="high">
   </div>
 
   <a href="index.html" class="back-link">← イベント一覧へ戻る</a>
@@ -210,6 +217,11 @@
     <div id="event-info" class="event-meta"></div>
 
     <form id="app-form">
+      <!-- ボット対策（人間には見えない入力欄。入力があれば送信を拒否） -->
+      <div style="position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;" aria-hidden="true">
+        <label for="website">Website</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
       <div class="form-group" id="group-entry-type">
         <label for="entry_type">① エントリー形式 *</label>
         <select id="entry_type" required onchange="renderFormByEntryType()">
@@ -276,6 +288,7 @@
     }
 
     const eventId = new URLSearchParams(window.location.search).get('event_id');
+    const pageOpenedAt = Date.now();
     let currentEvent = null;
     let memberCount = 0;
 
@@ -283,10 +296,18 @@
       if (!eventId) { alert('イベントが指定されていません'); location.href = 'index.html'; return; }
 
       let ev = null, evError = null;
-      try { const res = await apiGet({ action: 'event', id: eventId }); if (!res.ok) throw new Error(res.error); ev = res.data; } catch (e) { evError = e; }
+      // 一覧ページで取得済み（2分以内）ならそれを使い、通信を省略する
+      try {
+        const cache = JSON.parse(localStorage.getItem('om_events') || 'null');
+        if (cache && Date.now() - cache.t < 120000) ev = (cache.data || []).find(x => x.id === eventId) || null;
+      } catch (e) {}
+      if (!ev) {
+        try { const res = await apiGet({ action: 'event', id: eventId }); if (!res.ok) throw new Error(res.error); ev = res.data; } catch (e) { evError = e; }
+      }
       if (evError || !ev) { alert('イベントが見つかりません'); location.href = 'index.html'; return; }
 
       currentEvent = ev;
+      document.getElementById('banner-img').src = ev.banner_url || 'banner.jpg';
 
       const format = ev.game_format || 'Doubles';
       document.getElementById('format-tag').innerText = format;
@@ -446,7 +467,9 @@ function setupEntryTypeOptions(format) {
         pair_name: membersList.length > 0 ? membersList[0].name : null,
         pair_after_party: membersList.length > 0 ? membersList[0].after_party : false,
         members: membersList.length > 0 ? JSON.stringify(membersList) : null,
-        home_shop: document.getElementById('home_shop').value || null
+        home_shop: document.getElementById('home_shop').value || null,
+        website: document.getElementById('website').value,
+        elapsed_ms: Date.now() - pageOpenedAt
       };
 
       const submitBtn = document.getElementById('submit-btn');
