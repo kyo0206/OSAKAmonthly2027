@@ -246,8 +246,8 @@
         </div>
 
         <div class="form-group">
-          <label>エントリーページのバナー画像（推奨 1200×360 / 横長・自動で中央をトリミング）</label>
-          <img id="banner-preview" alt="バナープレビュー" style="display:none; width:100%; aspect-ratio:10/3; object-fit:cover; border-radius:8px; margin-bottom:8px; background:#eee;">
+          <label>エントリーページのバナー画像（ポスター用・横長 約1191×842 / 縦横比そのまま表示・切り取りなし）</label>
+          <img id="banner-preview" alt="バナープレビュー" style="display:none; width:100%; height:auto; border-radius:8px; margin-bottom:8px; background:#eee;">
           <input type="file" id="banner_file" accept="image/jpeg,image/png,image/webp">
           <input type="hidden" id="banner_url">
           <div id="banner-status" style="font-size:0.8rem; color:#555; margin-top:4px;"></div>
@@ -512,15 +512,17 @@
         const objUrl = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
-          const W = 1200, H = 360;
+          // 縦横比は保持（切り取りなし）。長辺が1600pxを超える場合のみ縮小
+          const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const W = Math.round(img.width * scale), H = Math.round(img.height * scale);
           const c = document.createElement('canvas'); c.width = W; c.height = H;
           const ctx = c.getContext('2d');
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-          const scale = Math.max(W / img.width, H / img.height);
-          const w = img.width * scale, h = img.height * scale;
-          ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+          ctx.drawImage(img, 0, 0, W, H);
           URL.revokeObjectURL(objUrl);
-          resolve(c.toDataURL('image/jpeg', 0.82));
+          let out = c.toDataURL('image/jpeg', 0.88);
+          for (const q of [0.8, 0.7, 0.6]) { if (out.length <= 1100000) break; out = c.toDataURL('image/jpeg', q); }
+          resolve(out);
         };
         img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('画像を読み込めません')); };
         img.src = objUrl;
