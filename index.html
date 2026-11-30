@@ -51,7 +51,7 @@
     .header-title {
       text-align: center;
       color: var(--text-main);
-      font-size: 1.6rem;
+      font-size: clamp(1rem, 5vw, 1.4rem); /* 長い文言でもスマホで1行に収める */
       font-weight: 800;
       letter-spacing: 0.06em;
       margin: 0 0 20px 0;
@@ -149,9 +149,9 @@
 <body>
 
   <div class="header-banner">
-    <img src="banner.jpg" alt="OSAKA monthly バナー" width="1200" height="360">
+    <img src="banner.jpg" alt="OSAKA monthly バナー" width="1191" height="842">
   </div>
-  <h1 class="header-title">OSAKA monthly</h1>
+  <h1 class="header-title">今後のイベントエントリーはこちら</h1>
 
   <div id="event-list" style="text-align: center; color: #64748b;">読み込み中...</div>
 
