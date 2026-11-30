@@ -173,6 +173,14 @@
     function renderEvents(events) {
       const container = document.getElementById('event-list');
       container.innerHTML = '';
+
+      // 並び順：これから開催(今日以降)を日付の近い順に上へ、終了済みはその下に新しい順で表示
+      const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の今日
+      const byDate = (x, y) => String(x.event_date).localeCompare(String(y.event_date));
+      events = [
+        ...events.filter(e => String(e.event_date) >= today).sort(byDate),
+        ...events.filter(e => String(e.event_date) < today).sort((x, y) => byDate(y, x))
+      ];
       const now = new Date();
 
       events.forEach(ev => {
