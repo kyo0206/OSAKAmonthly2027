@@ -307,7 +307,16 @@
       if (evError || !ev) { alert('イベントが見つかりません'); location.href = 'index.html'; return; }
 
       currentEvent = ev;
-      document.getElementById('banner-img').src = ev.banner_url || 'banner.jpg';
+      const bimg = document.getElementById('banner-img');
+      bimg.src = ev.banner_url || 'banner.jpg';
+      // 診断用：URLに &debug=1 を付けると、読み込んだバナー画像のURLと実寸を表示する
+      if (new URLSearchParams(location.search).get('debug') === '1') {
+        const info = document.createElement('div');
+        info.style.cssText = 'font-size:12px;color:#6f6a85;word-break:break-all;margin:-6px 0 12px;';
+        const show = () => { info.textContent = '[debug] ' + (bimg.currentSrc || bimg.src) + ' / ' + bimg.naturalWidth + '×' + bimg.naturalHeight; };
+        bimg.addEventListener('load', show); show();
+        bimg.parentNode.insertAdjacentElement('afterend', info);
+      }
 
       const format = ev.game_format || 'Doubles';
       document.getElementById('format-tag').innerText = format;
